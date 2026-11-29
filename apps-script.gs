@@ -40,7 +40,7 @@
  * ni la compartas con quien no deba ver los datos.
  */
 
-var TOKEN = 'CAMBIA-ESTA-CLAVE-POR-UNA-FRASE-LARGA';
+var TOKEN = 'DRAGADOS-ADMIN';
 var HOJA_DATOS = 'CABLEADO';
 var HOJA_NOTAS = 'NOTAS';
 var HOJA_ARCHIVOS = 'ARCHIVOS';
@@ -57,7 +57,7 @@ var CARPETA_PDF = 'CableScan_PDF';
 var CARPETA_ISO = 'CableScan_PDF_Isometrico_Bandeja';
 var CARPETA_TRANSIT = 'CableScan_PDF_Transit';
 var CARPETA_SEP = 'CableScan_PDF_Separadores';
-var ADMIN_TOKEN = '';           // clave SOLO TUYA para subir y quitar PDF desde la app. Vacía = esa función está desactivada.
+var ADMIN_TOKEN = '123456';           // clave SOLO TUYA para subir y quitar PDF desde la app. Vacía = esa función está desactivada.
 var PDF_FOLDER_ID = '';          // opcional: ID de una carpeta de Drive que ya tengas con los PDF
 var MAX_PDF_BYTES = 30 * 1024 * 1024;
 
@@ -123,7 +123,7 @@ function handle_(p) {
     if (p.action !== 'ping' && !list.length && !ABIERTO_SIN_PERSONAL && !adm)
       return out_({ ok: false, error: 'Falta rellenar la pestaña PERSONAL con al menos un código. Mientras esté vacía, la app no sirve datos' });
     if (p.action === 'login' && me) logSeg_('entrada', me.nombre + (adm ? ' (admin)' : ''));
-    var need = { data: 'CABLEADO', schedule: 'CABLEADO', routes: 'CABLEADO', ccdata: 'CABLEADO', file: 'CABLEADO', addNote: 'CABLEADO', delNote: 'CABLEADO', upload: 'CABLEADO', delFile: 'CABLEADO', scans: 'CABLEADO', clearScans: 'CABLEADO', conex: 'CONEXIONADO', setConex: 'CONEXIONADO', undoAvance: 'CONEXIONADO', marcarAvances: 'CONEXIONADO', almacen: 'ALMACEN' }[p.action];
+    var need = { data: 'CABLEADO', schedule: 'CABLEADO', routes: 'CABLEADO', ccdata: 'CABLEADO', file: 'CABLEADO', addNote: 'CABLEADO', delNote: 'CABLEADO', upload: 'CABLEADO', delFile: 'CABLEADO', scans: 'CABLEADO', clearScans: 'CABLEADO', conex: 'CONEXIONADO', setConex: 'CONEXIONADO', undoAvance: 'CONEXIONADO', marcarAvances: 'CONEXIONADO', almacen: 'ALMACEN', informe: 'INFORME', subirInforme: 'INFORME' }[p.action];
     if (need && !sisOk_(me, adm, need)) return out_({ ok: false, error: 'Tu código no tiene acceso a ' + need });
     p.me = me;   // lo usan las lecturas para filtrar por sistema
     var canEdit = !list.length || adm || !!(me && me.notas);
@@ -144,6 +144,7 @@ function handle_(p) {
       case 'data': return out_(getData_(p.hash));
       case 'sync': return out_(getSync_(p.pdfHash, { nombre: me ? me.nombre : '', notas: canEdit, conex: canConex, admin: adm, sis: adm || !me ? [] : me.sis }, adm, me));
       case 'avance': return out_(getAvance_(p.hash, adm, me));
+      case 'informe': return out_(getInforme_(p.hash));
       case 'schedule': return out_(getSchedule_(p.hash));
       case 'routes': return out_(getRoutes_(p.hash));
       case 'ccdata': return out_(getCC_(p.hash));
@@ -151,10 +152,10 @@ function handle_(p) {
       case 'almacen': return out_(getAlmacen_(p.hash));
       case 'file': return out_(getFile_(p.uid));
       case 'pdf': return out_(getPdf_(p.id, adm, me));
-      case 'revNotas': case 'marcarAvances': case 'subirAvance':
+      case 'revNotas': case 'marcarAvances': case 'subirAvance': case 'subirInforme':
         if (!adm) throw new Error('Solo el administrador puede hacer esto');
       case 'uploadPdf': case 'delPdf':
-        if (p.action !== 'marcarAvances' && p.action !== 'revNotas' && p.action !== 'subirAvance')
+        if (p.action !== 'marcarAvances' && p.action !== 'revNotas' && p.action !== 'subirAvance' && p.action !== 'subirInforme')
         if (!adm) throw new Error(ADMIN_TOKEN ? 'Clave de administrador incorrecta' : 'Subir PDF desde la app está desactivado: pon un ADMIN_TOKEN en el script');
       case 'addNote': case 'delNote': case 'upload': case 'delFile': case 'scans': case 'clearScans': case 'setConex': case 'undoAvance':
         var lock = LockService.getScriptLock();
@@ -647,6 +648,44 @@ function getAvance_(clientHash, adm, me) {
   return { ok: true, hash: hash, sistemas: out, info: info };
 }
 
+/* ---------- informe semanal por sistema ----------
+   La app lee del Excel INFORME_SEMANAL las hojas HISTORIAL_TABLAS (historial por semana), RESUMEN_SEMANAL (informe de la semana con personal y HH) y BD_HH (horas),
+   y las manda aquí. Se guardan en la pestaña APP_INFORME: H = historial, W = horas por semana y sistema, S = informe de una semana (JSON en trozos). */
+var HOJA_INF = 'APP_INFORME';
+function subirInforme_(p) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(HOJA_INF) || ss.insertSheet(HOJA_INF), W = 7;
+  var sem = String(p.semana || '').replace(/[^0-9]/g, '');
+  if (!sem || !p.snap) throw new Error('El archivo no trae el informe de una semana (hoja RESUMEN_SEMANAL)');
+  var pad = function (r) { while (r.length < W) r.push(''); return r.slice(0, W); };
+  var rows = [];
+  (p.hist || []).slice(0, 3000).forEach(function (r) { rows.push(pad(['H', safe_(r[0], 20)].concat(r.slice(1, 6).map(function (x) { return typeof x === 'number' ? x : safe_(x == null ? '' : x, 40); })))); });
+  (p.hh || []).slice(0, 3000).forEach(function (r) { rows.push(pad(['W', safe_(r[0], 20), safe_(r[1], 40), Number(r[2]) || 0])); });
+  if (sh.getLastRow()) sh.getDataRange().getValues().forEach(function (r) { if (r[0] === 'S' && String(r[1]) !== sem) rows.push(pad(['S', String(r[1]), Number(r[2]), String(r[3])])); });   // se conservan las otras semanas
+  var js = JSON.stringify(p.snap);
+  for (var i = 0, k = 0; i < js.length; i += 40000, k++) rows.push(pad(['S', sem, k, '~' + js.slice(i, i + 40000)]));
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, W).setValues(rows);
+  PropertiesService.getScriptProperties().setProperty('INFORME_INFO', JSON.stringify({ fecha: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'), semana: sem, autor: String(p.author || ''), archivo: String(p.archivo || '').slice(0, 120) }));
+  logSeg_('informe subido', 'semana ' + sem + ' por ' + (p.author || ''));
+  return { ok: true, semana: sem, hist: (p.hist || []).length, hh: (p.hh || []).length };
+}
+function getInforme_(clientHash) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_INF);
+  if (!sh || sh.getLastRow() < 1) return { ok: true, none: true };
+  var v = sh.getDataRange().getValues(), hist = [], hh = [], parts = {}, info = {};
+  v.forEach(function (r) {
+    if (r[0] === 'H') hist.push([String(r[1]), Number(r[2]), r[3] === '' ? '' : Number(r[3]), r[4] === '' ? '' : Number(r[4]), r[5] === '' ? '' : Number(r[5]), r[6] === '' ? '' : Number(r[6])]);
+    else if (r[0] === 'W') hh.push([String(r[1]), String(r[2]), Number(r[3])]);
+    else if (r[0] === 'S') { (parts[r[1]] = parts[r[1]] || []).push([Number(r[2]), String(r[3]).replace(/^~/, '')]); }
+  });
+  var snaps = {};
+  Object.keys(parts).forEach(function (k) { try { snaps[k] = JSON.parse(parts[k].sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }).join('')); } catch (e) { } });
+  try { info = JSON.parse(PropertiesService.getScriptProperties().getProperty('INFORME_INFO') || '{}'); } catch (e) { info = {}; }
+  var hash = md5_(JSON.stringify([v.length, info]));
+  if (clientHash && clientHash === hash) return { ok: true, same: true, hash: hash };
+  return { ok: true, hash: hash, hist: hist, hh: hh, snaps: snaps, info: info };
+}
+
 /* ---------- lecturas ---------- */
 function getData_(clientHash) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(HOJA_DATOS);
@@ -942,6 +981,9 @@ function write_(p) {
 
     case 'subirAvance':
       return subirAvance_(p);
+
+    case 'subirInforme':
+      return subirInforme_(p);
 
     case 'undoAvance':
       return undoAvance_(p);

@@ -289,7 +289,7 @@ function wkReportHtml(d) {
       </tbody>
       <tfoot><tr><td>Tendido + Coil</td><td>${nf(mtot)} m</td><td>${pc(mtot, meta)}</td></tr></tfoot>
     </table>
-    <p class="note-s">Es el mismo valor de Última semana en Metros por semana (meta ${nf(meta)} m).</p>`;
+    <p class="note-s">Meta semanal ${nf(meta)} m. Es el mismo valor de Última semana en Por semana.</p>`;
 }
 
 function renderStats() {
@@ -332,53 +332,19 @@ function renderStats() {
   const pctT = (tendTot * 100 / (d.total || 1)).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const fill = Math.min(100, tendTot * 100 / (d.total || 1));
   host.innerHTML = `
-  <section class="banner" aria-label="Avance general">
-    <div class="bn-top">
-      <div class="hero-num">${pctT}<small> %</small></div>
-      <p class="bn-txt"><b>${nf(tendTot)}</b> de <b>${nf(d.total)}</b> cables ${d.hasSched ? 'del ' + esc(sn) + ' ' : ''}están tendidos.${d.hasSched ? '' : ' Carga el CC_SCHEDULE en Ajustes para medir sobre el total de tu disciplina.'}</p>
-    </div>
-    <div class="bn-track" role="img" aria-label="Tendidos ${pctT} %"><i style="width:${fill}%"></i></div>
-    <div class="bn-facts">
-      <span><b>${nf(d.counted.curso)}</b> en curso</span>
-      <span><b>${nf(d.counted.inc)}</b> con incidencia</span>
-      <span><b>${nf(d.counted.otros)}</b> otros</span>
-      <span><b>${nf(d.notStarted)}</b> sin iniciar</span>
-    </div>
-    <div class="sb"><div class="sb-t">Reparto sobre ${d.hasSched ? 'el total del ' + esc(sn) : 'la tabla'} <b>${nf(d.total)}</b></div>${stackBar(itemsTotal, d.total)}</div>
-  </section>
-
   <section class="viz">
-    <h3>Etiquetas clave</h3>
-    <div class="kpis keys">
-      ${keyBtn('working', 'Working por completar', d.kWork, 'WORKING + Released_CT_2 = Y', 'Ver estos cables en Buscar')}
-      ${keyBtn('coil', 'Coil por completar', d.kCoil, 'COIL + Released_CT_2 = Y', 'Ver estos cables en Buscar')}
-      ${keyBtn('pending', 'Pending por tender', pendN, pendN == null ? 'actualiza el CC_SCHEDULE en Ajustes' : 'CC_SCHEDULE: PENDING + Released_CT = Y', 'Ver estos cables en Buscar')}
-    </div>
-    <h3 class="h3b">Desglose del avance</h3>
-    ${d.hasSched ? `<div class="sb"><div class="sb-t">Entre los cables del ${esc(sn)} que ya están en la tabla <b>${nf(d.started)}</b></div>${stackBar(itemsTable, d.started)}</div>` : ''}
-    <table class="legend">
-      <thead><tr><th>Estado</th><th>Cables</th><th>% del total</th>${d.hasSched ? '<th>% de la tabla</th>' : ''}</tr></thead>
-      <tbody>${legendRows}</tbody>
-    </table>
-    ${d.hasSched && d.notIn ? `<p class="note-s">${nf(d.notIn)} ${d.notIn === 1 ? 'cable de la tabla no figura' : 'cables de la tabla no figuran'} en el ${esc(sn)} y no se cuentan en el avance ni en los metros.</p>` : ''}
-    <div class="wk wk-rep">${d.weeks.length ? wkReportHtml(d) : ''}</div>
+    <div class="wk wk-rep">${d.weeks.length ? wkReportHtml(d) : '<p class="empty">La tabla no tiene la columna SEMANA con valores, así que no hay reporte de la última semana.</p>'}</div>
   </section>
 
   <section class="viz">
     <h3>Por semana</h3>
     ${d.weeks.length ? `
     <div class="wk">${mHtml}</div>
-    <div class="wk">
-      <p class="chart-t">Cables tendidos acumulados${d.hasSched ? ' (sobre ' + nf(d.total) + ' cables)' : ''}</p>
-      <div class="chart" id="chCum"></div>
-      <details class="tv"><summary>Ver como tabla</summary><div class="table-wrap"><table id="wkTable"></table></div></details>
-    </div>
     ${d.noWeek.tend + d.noWeek.curso + d.noWeek.inc + d.noWeek.otros ? `<p class="note-s">${nf(d.noWeek.tend + d.noWeek.curso + d.noWeek.inc + d.noWeek.otros)} cables de la tabla no tienen semana y no salen en los gráficos por semana${d.noWeek.tend ? ` (${nf(d.noWeek.tend)} de ellos tendidos)` : ''}.</p>` : ''}
     ` : '<p class="empty">La tabla no tiene la columna SEMANA con valores, así que no se puede dibujar el avance por semana.</p>'}
   </section>
   <div class="vtip" id="vtip" hidden></div>`;
   sTip = $('#vtip');
-  drawWeekly(d);
   countUp(host);
   if (d.weeks.length && mcol) {
     columnsChart($('#chMeters'), d.weeks, [{ k: 'm', name: 'Metros', css: '--v-good', values: mvals }], {

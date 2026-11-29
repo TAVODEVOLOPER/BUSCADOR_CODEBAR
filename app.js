@@ -262,6 +262,7 @@ const sentence = s => { s = String(s || '').toLowerCase(); return s.charAt(0).to
 
 /* ---------- Un código leído ---------- */
 let lastHandled = { code: '', t: 0 };
+let lastTagKey = '', lastDupMsg = 0;   // último tag aceptado: el mismo tag no se acepta dos veces seguidas
 function handleCode(code) {
   code = String(code || '').trim();
   if (!code) return;
@@ -271,6 +272,9 @@ function handleCode(code) {
   if (!DATA) return toast('Todavía no hay tabla cargada');
 
   const rows = findRows(code);
+  { const k = norm(rows.length === 1 ? DATA.rows[rows[0]][TAGI] : code);
+    if (k === lastTagKey) { if (now - lastDupMsg > 3000) { lastDupMsg = now; beep(false); showLast('dup', rows.length === 1 ? DATA.rows[rows[0]][TAGI] : code, 'Es el mismo tag que acabas de escanear. Lee otro cable.'); } return; }
+    lastTagKey = k; }
   if ($('#listMode').checked) {
     const tag = rows.length === 1 ? DATA.rows[rows[0]][TAGI] : code;
     const found = rows.length === 1;
@@ -310,6 +314,7 @@ function beep(ok) {
 const cam = { stream: null, on: false, paused: false, detector: null, reader: null, devices: [], devIdx: -1, torch: false, timer: null };
 
 async function startCam() {
+  lastTagKey = '';   // al activar la cámara se puede volver a leer el último tag
   if (!navigator.mediaDevices?.getUserMedia) return toast('Este navegador no permite usar la cámara. Abre la app desde HTTPS.', 4500);
   try {
     const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };   // las etiquetas largas necesitan resolución
@@ -471,7 +476,7 @@ async function switchCam() {
 })();
 
 /* ---------- Pestañas ---------- */
-const TAB_MOD = { scan: 'cab', search: 'cab', list: 'cab', routes: 'cab', library: 'cab', almacen: 'cab', cambios: 'cab', stats: 'cab', cbuscar: 'con', clista: 'con', cresumen: 'con', ccambios: 'con', sresumen: 'sis', sdetalle: 'sis' };
+const TAB_MOD = { scan: 'cab', search: 'cab', list: 'cab', routes: 'cab', library: 'cab', almacen: 'cab', cambios: 'cab', stats: 'cab', cbuscar: 'con', clista: 'con', cresumen: 'con', ccambios: 'con', sinforme: 'sis', sresumen: 'sis', sdetalle: 'sis' };
 const MOD_DEFAULT = { cab: 'scan', con: 'cbuscar', sis: 'sresumen' };
 $$('.sgrp').forEach(g => g.addEventListener('toggle', () => { if (g.open) $$('.sgrp').forEach(o => { if (o !== g) o.open = false; }); }));
 function navOpen(v) { $('#app').classList.toggle('nav-open', !!v); $('#btnNav').setAttribute('aria-expanded', !!v); }
@@ -498,6 +503,7 @@ function setTab(name) {
   if (name === 'almacen' && typeof almOnOpen === 'function') almOnOpen();
   if (name === 'cambios' && typeof renderCambios === 'function') renderCambios();
   if (name === 'ccambios' && typeof renderCxCambios === 'function') renderCxCambios();
+  if (name === 'sinforme' && typeof renderInforme === 'function') { renderInforme(); if (typeof pullInf === 'function') pullInf(true); }
   if (name === 'sresumen' && typeof renderSvResumen === 'function') { renderSvResumen(); if (typeof pullSv === 'function') pullSv(true); }
   if (name === 'sdetalle' && typeof renderSvDetalle === 'function') renderSvDetalle();
 }
@@ -1079,6 +1085,7 @@ async function attachNotesToList() {
 function renderList() {
   if (!DATA) return;
   $$('.count').forEach(c => { c.textContent = scanList.length; c.dataset.n = scanList.length; });
+  $$('.js-sheetn').forEach(b => { b.textContent = scanList.length ? `Enviar a Google Sheet (${scanList.length})` : 'Enviar a Google Sheet'; b.disabled = !scanList.length; });
   const cols = listColumns();
   const nf = scanList.filter(x => !x.found).length;
   $('#listHint').textContent = scanList.length
@@ -1135,7 +1142,7 @@ $('#btnCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(tsv); toast('Lista copiada. Pégala en Google Sheets con Ctrl+V.'); }
   catch { toast('No se pudo copiar. Descarga el Excel o el CSV.'); }
 });
-$('#btnSheet').addEventListener('click', async () => {
+const sendSheet = async () => {
   if (!needList()) return;
   if (!cloud.on()) { toast('Conecta tu Google (URL y clave) en Ajustes', 4000); return; }
   await attachNotesToList();
@@ -1144,7 +1151,9 @@ $('#btnSheet').addEventListener('click', async () => {
     const j = await apiPost('scans', { sheet: LS.get('sheetName', 'ESCANEOS') || 'ESCANEOS', header: head, rows });
     toast(`Enviadas ${j.added} filas a tu Google Sheet`, 3500);
   } catch (e) { toast('No se pudo enviar la lista: ' + e.message, 4500); }
-});
+};
+$('#btnSheet').addEventListener('click', sendSheet);
+$$('.js-sheetn').forEach(b => b.addEventListener('click', sendSheet));
 $('#btnClear').addEventListener('click', async () => {
   if (!scanList.length) return;
   const sh = LS.get('sheetName', 'ESCANEOS') || 'ESCANEOS';
@@ -1350,6 +1359,7 @@ function paintAccess() {
   const ok = canSettings();
   $$('.sgrp[data-mod]').forEach(g => { const m = g.dataset.mod; g.hidden = m === 'sis' ? !['FDS', 'HVAC', 'PROCESOS', 'VESDA', 'TIERRA'].some(sysOk) : !sysOk(SYS_TAB[m]); });
   $$('.snav[data-tab="almacen"]').forEach(b => { b.hidden = !sysOk('ALMACEN'); });
+  $$('.snav[data-tab="sinforme"]').forEach(b => { b.hidden = !sysOk('INFORME'); });
   { const cur = $('#app').dataset.mod, hid = g => g && g.hidden; if (cur && hid($('.sgrp[data-mod="' + cur + '"]'))) { const first = ['cab', 'con', 'sis'].find(m => !hid($('.sgrp[data-mod="' + m + '"]'))); if (first) setTab(MOD_DEFAULT[first]); } }
   $$('#btnSettings,.snav[data-proxy="btnSettings"]').forEach(b => { b.hidden = !ok; });
   const n = LS.get('userName', '') || LS.get('userCode', '');
