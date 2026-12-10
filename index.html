@@ -216,6 +216,14 @@
         <!-- BUSCAR -->
         <section id="tab-search" class="panel" aria-label="Buscar">
           <h2 class="ptitle">Buscar <small id="resCount"></small></h2>
+          <div class="pb-modes" id="pbModes" role="group" aria-label="Qué quieres buscar">
+            <button class="pb-mode on" data-m="cable" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c4 0 4-12 8-12s4 12 8 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b>Cable</b><small>por tag</small></button>
+            <button class="pb-mode" data-m="equipo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="7" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="14" y="8" width="7" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 12h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b>Equipo</b><small>From / To</small></button>
+            <button class="pb-mode" data-m="ruta" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M8 4v6M15 9v6M10 14v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Ruta</b><small>bandeja o transit</small></button>
+            <button class="pb-mode" data-m="adv" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><b>Avanzada</b><small>por columnas</small></button>
+          </div>
+          <div id="pbBody"></div>
+          <div id="advWrap" hidden>
           <div class="seg src-seg" id="srcSeg" role="group" aria-label="Dónde buscar">
             <button class="segbtn active" data-src="table">Mi tabla CABLEADO</button>
             <button class="segbtn" data-src="cc">Todo el proyecto</button>
@@ -235,6 +243,7 @@
           <div class="filters" id="activeF"></div>
           <div class="filters" id="statusChips"></div>
           <div id="results" class="rows"></div>
+          </div>
         </section>
 
         <!-- LISTA -->
@@ -549,6 +558,7 @@
 <script src="cxchanges.js"></script>
 <script src="sistemas.js"></script>
 <script src="informe.js"></script>
+<script src="buscar.js"></script>
 <script src="alm.js"></script>
 <script src="avisos.js"></script>
 </body>

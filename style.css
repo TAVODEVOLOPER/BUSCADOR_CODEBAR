@@ -830,3 +830,29 @@ body{background:var(--bg) url(bg-m.jpg) center/cover fixed no-repeat}
 
 #sInforme .tbl.pers td{white-space:normal;text-align:left;vertical-align:top}
 #sInforme .kpi .cx-bar{margin:6px 0 2px}
+
+/* Buscadores prediseñados de Cableado */
+.pb-modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+.pb-mode{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 4px 8px;min-height:72px;background:var(--raise);color:var(--muted);border:1.5px solid var(--hair);border-bottom:4px solid var(--hair);border-radius:var(--r);cursor:pointer;font:inherit}
+.pb-mode svg{width:24px;height:24px;margin-bottom:2px}
+.pb-mode b{font-size:14px;color:var(--ink)}
+.pb-mode small{font-size:11px;line-height:1.2;text-align:center}
+.pb-mode:hover{border-color:var(--ink)}
+.pb-mode.on{color:var(--action);border-color:var(--action);border-bottom-color:var(--action);background:var(--tint)}
+.pb-mode.on b{color:var(--action)}
+.pb-scope{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.pb-find{display:block;margin-bottom:12px}
+.pb-find input{width:100%;min-height:56px;font:700 18px/1.2 var(--mono);padding:0 14px;border:2px solid var(--ink);border-left-width:10px;border-radius:var(--r);background:var(--surface);color:var(--ink)}
+.pb-find input:focus{outline:3px solid color-mix(in srgb,var(--action) 45%,transparent);outline-offset:1px;border-color:var(--action)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pb-hint{margin:6px 2px 12px;color:var(--muted);font-size:14px}
+.pb-eq{margin:4px 0 10px;align-items:center}
+.pb-eq .mk-body{flex:1}
+.pb-eq .btn{margin:6px 8px 6px 0}
+.pb-dir{color:var(--ink)}
+.pb-kv small{color:var(--muted);margin-right:3px}
+.pb-kv span{background:var(--tint);padding:1px 7px;border-radius:4px;color:var(--ink)}
+.pb-path{font-family:var(--mono);font-size:12px}
+.pb-path b{color:var(--action)}
+.pb-pick .sf-find{margin:0 12px 8px;width:calc(100% - 24px)}
+@media (max-width:420px){.pb-mode small{display:none}.pb-mode{min-height:60px}}

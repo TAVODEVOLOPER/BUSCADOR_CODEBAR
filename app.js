@@ -502,6 +502,7 @@ function setTab(name) {
   if (name === 'library' && typeof renderLibrary === 'function') renderLibrary();
   if (name === 'almacen' && typeof almOnOpen === 'function') almOnOpen();
   if (name === 'cambios' && typeof renderCambios === 'function') renderCambios();
+  if (name === 'search' && typeof pbShow === 'function') pbShow();
   if (name === 'ccambios' && typeof renderCxCambios === 'function') renderCxCambios();
   if (name === 'sinforme' && typeof renderInforme === 'function') { renderInforme(); if (typeof pullInf === 'function') pullInf(true); }
   if (name === 'sresumen' && typeof renderSvResumen === 'function') { renderSvResumen(); if (typeof pullSv === 'function') pullSv(true); }
@@ -584,7 +585,7 @@ function applySearchPreset(list, pend) {
   pendFilter = !pend; setPend(!!pend);        // fuerza el cambio de fuente y limpia
   colFilters.clear(); statusFilter = ''; sfMode = ''; $('#q').value = ''; searchLimit = 60;
   list.forEach(([name, vals]) => { if (COL.has(name)) colFilters.set(COL.get(name), new Set(vals)); });
-  setTab('search'); buildChips(); paintSF(); renderSearch();
+  setTab('search'); if (typeof pbSet === 'function') pbSet('adv'); buildChips(); paintSF(); renderSearch();
 }
 function paintSF() {
   if (!DATA) return;
@@ -658,6 +659,7 @@ $('#sfPanel').addEventListener('click', e => {
 
 function renderSearch() {
   if (!DATA) return;
+  if (typeof pbActive === 'function' && pbActive()) { pbRender(); return; }
   if (pendFilter && !SC.pendData) setPend(false);
   const S = SRC(), q = norm($('#q').value);
   const sc = [...getSearchCols()];
@@ -1675,7 +1677,7 @@ document.addEventListener('keydown', e => {
     else if (current >= 0 && $('#view').classList.contains('open')) $('#vBack').click();
     return;
   }
-  if (e.key === '/' && gap > 250 && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setTab('search'); $('#q').focus(); $('#q').select(); }
+  if (e.key === '/' && gap > 250 && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setTab('search'); const qq = $('#pbQ') || $('#q'); qq.focus(); qq.select(); }
 });
 
 /* ---------- Arranque ---------- */
