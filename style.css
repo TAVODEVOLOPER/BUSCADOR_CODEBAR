@@ -856,3 +856,6 @@ body{background:var(--bg) url(bg-m.jpg) center/cover fixed no-repeat}
 .pb-path b{color:var(--action)}
 .pb-pick .sf-find{margin:0 12px 8px;width:calc(100% - 24px)}
 @media (max-width:420px){.pb-mode small{display:none}.pb-mode{min-height:60px}}
+.pb-grp{margin:16px 0 6px;font:700 14px/1.2 var(--font);color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--hair);padding-bottom:4px}
+.pb-grp.ours{color:var(--action);border-bottom-color:var(--action)}
+.pb-grp small{font-weight:400}

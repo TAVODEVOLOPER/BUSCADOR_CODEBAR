@@ -1,4 +1,8 @@
 
+## v1.27.1
+- La app abre en Buscar de Cableado.
+- Búsqueda por ruta: ordenada por Discipline (INS primero) y Level (segregación), con encabezado por grupo; la tarjeta ya no muestra la ruta.
+
 ## v1.27.0: buscadores prediseñados en Cableado
 - Buscar tiene 4 modos: **Cable** (por tag), **Equipo** (From/To: lista de cables que salen o llegan, con selector de qué datos mostrar), **Ruta** (cables que pasan por una bandeja o transit, según ROUTE_CODES) y **Avanzada** (el buscador por columnas de siempre).
 - Archivo nuevo: `buscar.js` (súbelo junto a los demás).

@@ -111,14 +111,18 @@ function pbRuta(S) {
   }
   const f = pbCi(S, 'From_Tag'), t = pbCi(S, 'To_Tag'), hits = [];
   S.rows.forEach((r, i) => { if (pbCodes(r[rc]).some(c => norm(c) === norm(pick))) hits.push(i); });
+  const di = pbCi(S, 'Discipline'), li = pbCi(S, 'Level');
+  const dk = i => { const d = di >= 0 ? String(S.rows[i][di] || '').trim().toUpperCase() : ''; return d; }, lk = i => { const v = li >= 0 ? parseFloat(String(S.rows[i][li]).replace(',', '.')) : NaN; return isNaN(v) ? 999 : v; };
+  hits.sort((a, b) => ((dk(b) === 'INS') - (dk(a) === 'INS')) || dk(a).localeCompare(dk(b)) || lk(a) - lk(b) || String(S.rows[a][S.tagi]).localeCompare(String(S.rows[b][S.tagi]), 'es', { numeric: true }));
   PB.hits = hits; lastHits = hits;
   const back = cand.size > 1 || PB.pick ? `<button class="btn small quiet" data-pb-back="1">Otros códigos${cand.size > 1 ? ' (' + cand.size + ')' : ''}</button>` : '';
   $('#resCount').textContent = `${hits.length.toLocaleString('es-ES')} cables`;
   return `<div class="marker pb-eq"><span class="sleeve"></span><span class="mk-body"><b>${esc(pbShort(pick))}</b><small>${hits.length} cables pasan por aquí</small></span>${back}</div>
     ${pbPicker(S)}${pbAddBar(hits.length)}
-    <div class="rows">${hits.slice(0, PB.lim).map(i => { const r = S.rows[i], path = pbCodes(r[rc]).map(c => norm(c) === norm(pick) ? `<b>${esc(pbShort(c))}</b>` : esc(pbShort(c))).join(' › ');
+    <div class="rows">${(() => { let g = '', o = ''; hits.slice(0, PB.lim).forEach(i => { const r = S.rows[i], d = dk(i) || 'Sin disciplina', l = lk(i), gk = d + '|' + l;
+      if (gk !== g) { g = gk; const n = hits.filter(x => (dk(x) || 'Sin disciplina') + '|' + lk(x) === gk).length; o += `<h3 class="pb-grp ${d === 'INS' ? 'ours' : ''}">${esc(d)}${l === 999 ? ', sin nivel' : ', nivel ' + l}<small>${n} ${n === 1 ? 'cable' : 'cables'}</small></h3>`; }
       const ends = f >= 0 && t >= 0 ? `<span class="pb-dir">${esc(pbShort(r[f]) || '?')} → ${esc(pbShort(r[t]) || '?')}</span>` : '';
-      return pbRowHtml(i, S, ends).replace('</button>', `<span class="m pb-path">${path}</span><span class="m pb-kv">${pbKv(i, S)}</span></button>`); }).join('')}</div>${pbMore(hits.length)}`;
+      o += pbRowHtml(i, S, ends).replace('</button>', `<span class="m pb-kv">${pbKv(i, S)}</span></button>`); }); return o; })()}</div>${pbMore(hits.length)}`;
 }
 /* ---- eventos ---- */
 document.addEventListener('input', e => {

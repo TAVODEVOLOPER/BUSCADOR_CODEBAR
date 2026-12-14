@@ -512,7 +512,7 @@ $$('.tab,.snav[data-tab]').forEach(t => { t.dataset.mod = TAB_MOD[t.dataset.tab]
 $$('.snav[data-proxy]').forEach(b => b.addEventListener('click', () => navOpen(false)));
 $('#app').dataset.mod = 'cab';
 $$('.snav[data-proxy]').forEach(b => b.addEventListener('click', () => $('#' + b.dataset.proxy).click()));
-setTab($('#app').dataset.tab);
+setTab('search');
 
 /* ---------- Buscar ---------- */
 let statusFilter = '';
