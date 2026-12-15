@@ -11,21 +11,25 @@ function pbSortOurs(hits, S) {
 }
 /* por defecto se busca en todo el proyecto (todas las disciplinas); Mi tabla solo tiene instrumentación */
 function pbAutoScope() {
+  if (pbCcOnly() && !(PB.mode === 'adv' && (pendFilter || PB.keepSrc))) { if (srcMode !== 'cc') setSrc('cc'); if (!pbHasCC() && cloud.on() && !CCD.loading && typeof pullCC === 'function') pullCC(false); return; }
   if (PB.scopeManual || srcMode === 'cc') return;
   if (typeof CCD !== 'undefined' && (CCD.src || (cloud.on() && !CCD.loading))) { setSrc('cc'); if (!CCD.src && typeof pullCC === 'function') pullCC(false); }
 }
 const PB_NONE = /^(field routing|mini route|no encontrado)$/i;
 const pbShort = t => String(t || '').replace(/^\/?#HKF\.BW41=/, '').replace(/^\/?#HKF\./, '').trim();
 const pbActive = () => PB.mode !== 'adv';
+const pbCcOnly = () => PB.mode !== 'cable';   // Equipo, Ruta y Avanzada: solo la tabla SCHEDULE de todo el proyecto
+const pbHasCC = () => typeof CCD !== 'undefined' && !!CCD.src;
 function pbSrc() {
+  if (pbCcOnly()) return pbHasCC() ? CCD.src : { columns: [], rows: [], tagi: 0, stati: -1, sched: true, cc: true };
   if (srcMode === 'cc' && typeof CCD !== 'undefined' && CCD.src) return CCD.src;
   return { columns: DATA.columns, rows: DATA.rows, tagi: TAGI, stati: STATI };
 }
 const pbCi = (S, n) => S.columns.findIndex(c => c.name === n);
 function pbShow() {
-  if (PB.mode !== 'adv') pbAutoScope();
+  pbAutoScope();
   $('#advWrap').hidden = PB.mode !== 'adv'; $$('#pbModes .pb-mode').forEach(b => b.classList.toggle('on', b.dataset.m === PB.mode));
-  if (PB.mode === 'adv') { buildChips(); paintSrcSeg(); paintSF(); renderSearch(); } else { setPend(false); pbRender(); }
+  if (PB.mode === 'adv') { const sg = $('#srcSeg'); if (sg) sg.hidden = !(pendFilter || PB.keepSrc); buildChips(); paintSrcSeg(); paintSF(); renderSearch(); } else { setPend(false); pbRender(); }
 }
 function pbSet(m) {
   PB.mode = m; LS.set('pbMode', m); PB.q = ''; PB.pick = ''; PB.noauto = false; PB.lim = 60;
@@ -60,6 +64,7 @@ function pbRender() {
   if (!DATA) { root.innerHTML = '<p class="empty">Todavía no hay tabla cargada. Conecta tu Google en Ajustes.</p>'; return; }
   pbAutoScope();
   const S = pbSrc(), m = PB.mode;
+  if (pbCcOnly() && !pbHasCC()) { if (CCD.loading) setTimeout(() => { if (pbActive() && $('#tab-search') && pbCcOnly()) pbRender(); }, 1500); root.innerHTML = `<p class="empty">${CCD.loading ? 'Descargando la tabla del proyecto (CC_SCHEDULE). Puede tardar un poco la primera vez.' : cloud.on() ? 'Todavía no se ha descargado la tabla del proyecto. Toca Actualizar para bajarla.' : 'Para buscar por equipo o por ruta hace falta la tabla del proyecto. Conecta tu Google en Ajustes.'}</p>`; return; }
   $('#resCount').textContent = '';
   const hint = { cable: 'Escribe parte del tag del cable', equipo: 'Escribe el tag del equipo, por ejemplo CKA32-BR04', ruta: 'Escribe el código de la bandeja o del transit, por ejemplo UMS00-UG03.WG77' }[m];
   if (!$('#pbQ') || $('#pbQ').dataset.m !== m) {
@@ -68,6 +73,7 @@ function pbRender() {
       <div id="pbOut"></div>`;
   }
   const sc = $('#pbScope');
+  sc.hidden = pbCcOnly();
   sc.innerHTML = `<button class="filter ${srcMode !== 'cc' ? 'on' : ''}" data-pbsrc="table">Mi tabla CABLEADO</button><button class="filter ${srcMode === 'cc' ? 'on' : ''}" data-pbsrc="cc">Todo el proyecto</button>`
     + (srcMode === 'cc' && !(typeof CCD !== 'undefined' && CCD.src) ? `<small class="muted">${cloud.on() ? (typeof CCD !== 'undefined' && CCD.loading ? 'Descargando la tabla de todo el proyecto...' : 'Todavía no se ha descargado.') : 'Conecta tu Google para descargarla.'}</small>` : '');
   const out = $('#pbOut');
@@ -156,7 +162,7 @@ document.addEventListener('toggle', e => { if (e.target.id === 'pbPick') PB.pick
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !b.closest('#tab-search')) return;
   const S = DATA ? pbSrc() : null;
-  if (b.dataset.m && b.closest('#pbModes')) return pbSet(b.dataset.m);
+  if (b.dataset.m && b.closest('#pbModes')) { PB.keepSrc = false; return pbSet(b.dataset.m); }
   if (b.dataset.pbsrc) { PB.scopeManual = true; setPend(false); setSrc(b.dataset.pbsrc); PB.pick = ''; PB.lim = 60; if (srcMode === 'cc' && !CCD.src && cloud.on() && !CCD.loading) pullCC(false); return pbRender(); }
   if (b.dataset.pbEq !== undefined || b.dataset.pbRt !== undefined) { PB.pick = b.dataset.pbEq ?? b.dataset.pbRt; PB.lim = 60; if (b.dataset.pbRt !== undefined && !PB.q) PB.q = pbShort(PB.pick); const q = $('#pbQ'); if (q) q.value = PB.q; return pbRefreshList(); }
   if (b.dataset.pbBack !== undefined) { PB.pick = ''; PB.noauto = true; PB.lim = 60; return pbRefreshList(); }

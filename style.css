@@ -859,3 +859,4 @@ body{background:var(--bg) url(bg-m.jpg) center/cover fixed no-repeat}
 .pb-grp{margin:16px 0 6px;font:700 14px/1.2 var(--font);color:var(--muted);display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--hair);padding-bottom:4px}
 .pb-grp.ours{color:var(--action);border-bottom-color:var(--action)}
 .pb-grp small{font-weight:400}
+.pb-scope[hidden],.seg[hidden]{display:none}

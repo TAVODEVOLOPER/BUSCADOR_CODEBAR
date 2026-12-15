@@ -585,7 +585,7 @@ function applySearchPreset(list, pend) {
   pendFilter = !pend; setPend(!!pend);        // fuerza el cambio de fuente y limpia
   colFilters.clear(); statusFilter = ''; sfMode = ''; $('#q').value = ''; searchLimit = 60;
   list.forEach(([name, vals]) => { if (COL.has(name)) colFilters.set(COL.get(name), new Set(vals)); });
-  setTab('search'); if (typeof pbSet === 'function') pbSet('adv'); buildChips(); paintSF(); renderSearch();
+  setTab('search'); if (typeof pbSet === 'function') { PB.keepSrc = true; pbSet('adv'); } buildChips(); paintSF(); renderSearch();
 }
 function paintSF() {
   if (!DATA) return;

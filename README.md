@@ -1,4 +1,7 @@
 
+## v1.28.1
+- Equipo, Ruta y Avanzada buscan solo en la tabla CC_SCHEDULE de todo el proyecto (la descargan si falta). Cable conserva el botón Mi tabla / Todo el proyecto. Los botones del Resumen siguen abriendo Avanzada sobre tu tabla.
+
 ## v1.28.0
 - Buscar usa por defecto "Todo el proyecto" (todas las disciplinas) en los tres buscadores; Mi tabla solo tiene instrumentación. Orden: INS primero, luego por nivel de segregación (1A, 1B, 2, 3...).
 - Se quitaron del menú Informe semanal, Resumen semanal, Detalle (grupo Sistemas) y Almacén.
