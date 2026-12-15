@@ -1362,7 +1362,7 @@ function paintAccess() {
   $$('.sgrp[data-mod]').forEach(g => { const m = g.dataset.mod; g.hidden = m === 'sis' ? !['FDS', 'HVAC', 'PROCESOS', 'VESDA', 'TIERRA'].some(sysOk) : !sysOk(SYS_TAB[m]); });
   $$('.snav[data-tab="almacen"]').forEach(b => { b.hidden = !sysOk('ALMACEN'); });
   $$('.snav[data-tab="sinforme"]').forEach(b => { b.hidden = !sysOk('INFORME'); });
-  { const cur = $('#app').dataset.mod, hid = g => g && g.hidden; if (cur && hid($('.sgrp[data-mod="' + cur + '"]'))) { const first = ['cab', 'con', 'sis'].find(m => !hid($('.sgrp[data-mod="' + m + '"]'))); if (first) setTab(MOD_DEFAULT[first]); } }
+  { const cur = $('#app').dataset.mod, hid = g => g && g.hidden; if (cur && hid($('.sgrp[data-mod="' + cur + '"]'))) { const first = ['cab', 'con'].find(m => !hid($('.sgrp[data-mod="' + m + '"]'))); if (first) setTab(MOD_DEFAULT[first]); } }
   $$('#btnSettings,.snav[data-proxy="btnSettings"]').forEach(b => { b.hidden = !ok; });
   const n = LS.get('userName', '') || LS.get('userCode', '');
   const who = n ? `<b>${esc(n)}</b><small>${LS.get('userAdmin', false) ? 'Administrador' : LS.get('userNotes', true) !== false ? 'Puede editar' : 'Solo lectura'}</small>` : '<b>Sin identificar</b>';

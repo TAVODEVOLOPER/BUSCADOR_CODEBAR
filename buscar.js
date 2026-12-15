@@ -1,7 +1,19 @@
 /* Buscadores prediseñados de Cableado: por cable, por equipo (From/To) y por ruta (bandeja o transit).
    No hay que elegir columnas: cada buscador ya sabe dónde mirar. "Avanzada" conserva el buscador por columnas de siempre. */
 const PB = { mode: LS.get('pbMode', 'cable'), q: '', pick: '', noauto: false, lim: 60, fields: LS.get('pbFields', null), pickOpen: false };
-const PB_DEF = ['Status Actual', 'Cable_Type', 'Formation', 'From_Area', 'To_Area'];
+const PB_DEF = ['Discipline', 'Level', 'Status Actual', 'CURRENT_STATUS', 'Cable_Type', 'Formation', 'From_Area', 'To_Area'];
+/* nivel de segregación: 1A, 1B, 2, 3... se ordena por número y luego por letra */
+const pbLvl = v => { const m = /^\s*(\d+)\s*([A-Za-z]?)/.exec(String(v ?? '')); return m ? +m[1] + (m[2] ? (m[2].toUpperCase().charCodeAt(0) - 64) / 100 : 0) : 999; };
+const pbDisc = v => String(v ?? '').trim().toUpperCase();
+function pbSortOurs(hits, S) {
+  const di = pbCi(S, 'Discipline'), li = pbCi(S, 'Level'), dk = i => di >= 0 ? pbDisc(S.rows[i][di]) : '', lk = i => li >= 0 ? pbLvl(S.rows[i][li]) : 999;
+  return hits.sort((a, b) => ((dk(b) === 'INS') - (dk(a) === 'INS')) || dk(a).localeCompare(dk(b)) || lk(a) - lk(b) || String(S.rows[a][S.tagi]).localeCompare(String(S.rows[b][S.tagi]), 'es', { numeric: true }));
+}
+/* por defecto se busca en todo el proyecto (todas las disciplinas); Mi tabla solo tiene instrumentación */
+function pbAutoScope() {
+  if (PB.scopeManual || srcMode === 'cc') return;
+  if (typeof CCD !== 'undefined' && (CCD.src || (cloud.on() && !CCD.loading))) { setSrc('cc'); if (!CCD.src && typeof pullCC === 'function') pullCC(false); }
+}
 const PB_NONE = /^(field routing|mini route|no encontrado)$/i;
 const pbShort = t => String(t || '').replace(/^\/?#HKF\.BW41=/, '').replace(/^\/?#HKF\./, '').trim();
 const pbActive = () => PB.mode !== 'adv';
@@ -11,6 +23,7 @@ function pbSrc() {
 }
 const pbCi = (S, n) => S.columns.findIndex(c => c.name === n);
 function pbShow() {
+  if (PB.mode !== 'adv') pbAutoScope();
   $('#advWrap').hidden = PB.mode !== 'adv'; $$('#pbModes .pb-mode').forEach(b => b.classList.toggle('on', b.dataset.m === PB.mode));
   if (PB.mode === 'adv') { buildChips(); paintSrcSeg(); paintSF(); renderSearch(); } else { setPend(false); pbRender(); }
 }
@@ -45,6 +58,7 @@ function pbPicker(S) {
 function pbRender() {
   const root = $('#pbBody'); if (!root) return;
   if (!DATA) { root.innerHTML = '<p class="empty">Todavía no hay tabla cargada. Conecta tu Google en Ajustes.</p>'; return; }
+  pbAutoScope();
   const S = pbSrc(), m = PB.mode;
   $('#resCount').textContent = '';
   const hint = { cable: 'Escribe parte del tag del cable', equipo: 'Escribe el tag del equipo, por ejemplo CKA32-BR04', ruta: 'Escribe el código de la bandeja o del transit, por ejemplo UMS00-UG03.WG77' }[m];
@@ -65,6 +79,7 @@ function pbAddBar(n) { return n ? `<div class="btn-row"><button class="btn" id="
 function pbCable(S) {
   const q = norm(PB.q); if (q.length < 2) return '<p class="pb-hint">Escribe al menos 2 caracteres. Sale la lista de cables y al tocar uno ves todos sus datos. Con Enter abres el primero.</p>';
   const hits = []; for (let i = 0; i < S.rows.length; i++) if (norm(S.rows[i][S.tagi]).includes(q)) hits.push(i);
+  pbSortOurs(hits, S);
   PB.hits = hits; lastHits = hits;
   $('#resCount').textContent = `${hits.length.toLocaleString('es-ES')} cables`;
   return `${pbAddBar(hits.length)}<div class="rows">${hits.slice(0, PB.lim).map(i => pbRowHtml(i, S)).join('') || '<p class="empty">Ningún cable tiene ese tag. Prueba con otra parte.</p>'}</div>${pbMore(hits.length)}`;
@@ -83,6 +98,7 @@ function pbEquipo(S) {
     return `<p class="pb-hint">${list.length.toLocaleString('es-ES')} equipos coinciden. Elige uno.</p><div class="rows">${list.slice(0, PB.lim).map(([k, n]) => `<button class="row st-na" data-pb-eq="${esc(k)}"><span class="t">${esc(pbShort(k))}</span><span class="m"><span>${n} ${n === 1 ? 'cable' : 'cables'}</span></span></button>`).join('') || '<p class="empty">Ningún equipo coincide.</p>'}</div>${pbMore(list.length)}`;
   }
   const hits = []; S.rows.forEach((r, i) => { if (norm(r[f]) === norm(pick) || norm(r[t]) === norm(pick)) hits.push(i); });
+  pbSortOurs(hits, S);
   PB.hits = hits; lastHits = hits;
   const nOut = hits.filter(i => norm(S.rows[i][f]) === norm(pick)).length, nIn = hits.length - nOut;
   const back = cand.size > 1 || PB.pick ? `<button class="btn small quiet" data-pb-back="1">Otros equipos${cand.size > 1 ? ' (' + cand.size + ')' : ''}</button>` : '';
@@ -112,15 +128,15 @@ function pbRuta(S) {
   const f = pbCi(S, 'From_Tag'), t = pbCi(S, 'To_Tag'), hits = [];
   S.rows.forEach((r, i) => { if (pbCodes(r[rc]).some(c => norm(c) === norm(pick))) hits.push(i); });
   const di = pbCi(S, 'Discipline'), li = pbCi(S, 'Level');
-  const dk = i => { const d = di >= 0 ? String(S.rows[i][di] || '').trim().toUpperCase() : ''; return d; }, lk = i => { const v = li >= 0 ? parseFloat(String(S.rows[i][li]).replace(',', '.')) : NaN; return isNaN(v) ? 999 : v; };
-  hits.sort((a, b) => ((dk(b) === 'INS') - (dk(a) === 'INS')) || dk(a).localeCompare(dk(b)) || lk(a) - lk(b) || String(S.rows[a][S.tagi]).localeCompare(String(S.rows[b][S.tagi]), 'es', { numeric: true }));
+  const dk = i => di >= 0 ? pbDisc(S.rows[i][di]) : '', lk = i => li >= 0 ? pbLvl(S.rows[i][li]) : 999;
+  pbSortOurs(hits, S);
   PB.hits = hits; lastHits = hits;
   const back = cand.size > 1 || PB.pick ? `<button class="btn small quiet" data-pb-back="1">Otros códigos${cand.size > 1 ? ' (' + cand.size + ')' : ''}</button>` : '';
   $('#resCount').textContent = `${hits.length.toLocaleString('es-ES')} cables`;
   return `<div class="marker pb-eq"><span class="sleeve"></span><span class="mk-body"><b>${esc(pbShort(pick))}</b><small>${hits.length} cables pasan por aquí</small></span>${back}</div>
     ${pbPicker(S)}${pbAddBar(hits.length)}
-    <div class="rows">${(() => { let g = '', o = ''; hits.slice(0, PB.lim).forEach(i => { const r = S.rows[i], d = dk(i) || 'Sin disciplina', l = lk(i), gk = d + '|' + l;
-      if (gk !== g) { g = gk; const n = hits.filter(x => (dk(x) || 'Sin disciplina') + '|' + lk(x) === gk).length; o += `<h3 class="pb-grp ${d === 'INS' ? 'ours' : ''}">${esc(d)}${l === 999 ? ', sin nivel' : ', nivel ' + l}<small>${n} ${n === 1 ? 'cable' : 'cables'}</small></h3>`; }
+    <div class="rows">${(() => { let g = '', o = ''; hits.slice(0, PB.lim).forEach(i => { const r = S.rows[i], d = dk(i) || 'Sin disciplina', l = lk(i), lt = li >= 0 ? String(r[li] ?? '').trim() : '', gk = d + '|' + l;
+      if (gk !== g) { g = gk; const n = hits.filter(x => (dk(x) || 'Sin disciplina') + '|' + lk(x) === gk).length; o += `<h3 class="pb-grp ${d === 'INS' ? 'ours' : ''}">${esc(d)}${lt ? ', nivel ' + esc(lt) : ', sin nivel'}<small>${n} ${n === 1 ? 'cable' : 'cables'}</small></h3>`; }
       const ends = f >= 0 && t >= 0 ? `<span class="pb-dir">${esc(pbShort(r[f]) || '?')} → ${esc(pbShort(r[t]) || '?')}</span>` : '';
       o += pbRowHtml(i, S, ends).replace('</button>', `<span class="m pb-kv">${pbKv(i, S)}</span></button>`); }); return o; })()}</div>${pbMore(hits.length)}`;
 }
@@ -141,7 +157,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !b.closest('#tab-search')) return;
   const S = DATA ? pbSrc() : null;
   if (b.dataset.m && b.closest('#pbModes')) return pbSet(b.dataset.m);
-  if (b.dataset.pbsrc) { setPend(false); setSrc(b.dataset.pbsrc); PB.pick = ''; PB.lim = 60; if (srcMode === 'cc' && !CCD.src && cloud.on() && !CCD.loading) pullCC(false); return pbRender(); }
+  if (b.dataset.pbsrc) { PB.scopeManual = true; setPend(false); setSrc(b.dataset.pbsrc); PB.pick = ''; PB.lim = 60; if (srcMode === 'cc' && !CCD.src && cloud.on() && !CCD.loading) pullCC(false); return pbRender(); }
   if (b.dataset.pbEq !== undefined || b.dataset.pbRt !== undefined) { PB.pick = b.dataset.pbEq ?? b.dataset.pbRt; PB.lim = 60; if (b.dataset.pbRt !== undefined && !PB.q) PB.q = pbShort(PB.pick); const q = $('#pbQ'); if (q) q.value = PB.q; return pbRefreshList(); }
   if (b.dataset.pbBack !== undefined) { PB.pick = ''; PB.noauto = true; PB.lim = 60; return pbRefreshList(); }
   if (b.id === 'pbMore') { PB.lim += 100; return pbRefreshList(); }

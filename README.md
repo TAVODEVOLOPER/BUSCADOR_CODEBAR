@@ -1,4 +1,8 @@
 
+## v1.28.0
+- Buscar usa por defecto "Todo el proyecto" (todas las disciplinas) en los tres buscadores; Mi tabla solo tiene instrumentación. Orden: INS primero, luego por nivel de segregación (1A, 1B, 2, 3...).
+- Se quitaron del menú Informe semanal, Resumen semanal, Detalle (grupo Sistemas) y Almacén.
+
 ## v1.27.1
 - La app abre en Buscar de Cableado.
 - Búsqueda por ruta: ordenada por Discipline (INS primero) y Level (segregación), con encabezado por grupo; la tarjeta ya no muestra la ruta.
