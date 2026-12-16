@@ -100,9 +100,15 @@ function paintCodes() {
   if (out.length > shown.length) $('#rtCodes').insertAdjacentHTML('beforeend', `<button class="btn more" id="rtMore">Mostrar más (${(out.length - shown.length).toLocaleString('es-ES')} restantes)</button>`);
 }
 
+/* Orden: instrumentación (INS) primero, luego el resto de disciplinas; dentro, por Level (segregación) y por tag */
+const rtLv = c => typeof pbLvl === 'function' ? pbLvl(lvOf(c)) : (parseFloat(lvOf(c)) || 999);
+function rtSort(d, arr) {
+  const dk = c => d.discs[c[1]] || '';
+  return arr.sort((a, b) => ((dk(b) === 'INS') - (dk(a) === 'INS')) || dk(a).localeCompare(dk(b), 'es') || rtLv(a) - rtLv(b) || a[0].localeCompare(b[0], 'es', { numeric: true }));
+}
 function routeRows() {
   const d = RT.data, ids = d.idx[RT.sel] || [];
-  return ids.map(ci => d.cables[ci]).filter(c => (!RT.disc || d.discs[c[1]] === RT.disc) && (!RT.stat || d.stats[c[2]] === RT.stat));
+  return rtSort(d, ids.map(ci => d.cables[ci]).filter(c => (!RT.disc || d.discs[c[1]] === RT.disc) && (!RT.stat || d.stats[c[2]] === RT.stat)));
 }
 
 function paintRouteDetail() {
@@ -134,7 +140,7 @@ function paintRouteDetail() {
       <button class="btn" id="rtCopy">Copiar tags</button>
       <button class="btn primary" id="rtPdf">PDF</button>
     </div>
-    <div class="table-wrap"><table class="legend rt-table"><thead><tr><th>Tag</th><th>Disciplina</th><th>Level</th><th>Status</th><th>Status en la tabla</th></tr></thead><tbody>
+    <div class="table-wrap"><table class="legend rt-table"><thead><tr><th>Tag</th><th>Disciplina</th><th>Segregación (Level)</th><th>Status</th><th>Status en la tabla</th></tr></thead><tbody>
       ${shown.map(c => {
         const ri = IDX.get(norm(c[0])), st = d.stats[c[2]], tb = ri !== undefined && STATI >= 0 ? DATA.rows[ri][STATI] : '';
         return `<tr><td class="tagc">${esc(c[0])}</td><td>${esc(d.discs[c[1]] || '')}</td><td>${esc(lvOf(c))}</td><td>${sw(statCat(st))}${esc(STAT_ES[String(st).toUpperCase()] || st || '')}</td><td>${esc(tb ? sentence(tb) : '')}</td></tr>`;
@@ -186,8 +192,8 @@ async function routesPdf() {
     const resumen = [...byD].map(([k, n]) => `${k} ${n}`).join('   ');
     const stampTxt = new Date().toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
     doc.autoTable({
-      head: [['Tag', 'Disciplina', 'Level', 'Status (CURRENT_STATUS)', 'Status en la tabla']],
-      body: [...rows].sort((a, b) => (d.discs[a[1]] || '').localeCompare(d.discs[b[1]] || '', 'es') || a[0].localeCompare(b[0], 'es', { numeric: true })).map(c => { const ri = IDX.get(norm(c[0])); return [c[0], d.discs[c[1]] || '', lvOf(c), d.stats[c[2]] || '', ri !== undefined && STATI >= 0 ? sentence(DATA.rows[ri][STATI]) : '']; }),
+      head: [['Tag', 'Disciplina', 'Segregación', 'Status (CURRENT_STATUS)', 'Status en la tabla']],
+      body: rtSort(d, [...rows]).map(c => { const ri = IDX.get(norm(c[0])); return [c[0], d.discs[c[1]] || '', lvOf(c), d.stats[c[2]] || '', ri !== undefined && STATI >= 0 ? sentence(DATA.rows[ri][STATI]) : '']; }),
       startY: 27, margin: { top: 27, left: 8, right: 8, bottom: 12 },
       styles: { font: 'helvetica', fontSize: 8, cellPadding: 1.5, lineColor: [140, 150, 160], lineWidth: 0.15, valign: 'middle' },
       headStyles: { fillColor: [16, 32, 48], textColor: 255, fontStyle: 'bold' },
