@@ -1,3 +1,10 @@
+## v1.29.0
+- Conexionado rehecho: lista de cables tendidos (o una lista de trabajo) con filtros 0 %, 50 % y 100 %; al tocar un cable se abre su tarjeta con las puntas From y To para rellenar marca de campo, fecha, status y observación. El avance sube a 50 % o 100 % según las puntas conectadas.
+- Nuevos sistemas FDS, HVAC y Procesos (tabla maestra) con las 6 etapas de campo, tag de equipo, tag de cable, nº de serie y observaciones.
+- Interruptor Ver / Editar, botón flotante (acciones, buscar, sincronizar) y menú lateral con los sistemas.
+- Cargar tablas (solo administrador): desde la carpeta CableScan_Tablas de Drive o con el Excel desde el móvil (Cableado, Schedule, Working y Maestra).
+- Apps Script: el módulo nuevo va dentro de apps-script.gs. No toca tus pestañas de cables, notas, fotos, PDF ni almacén.
+
 
 ## v1.28.1
 - Equipo, Ruta y Avanzada buscan solo en la tabla CC_SCHEDULE de todo el proyecto (la descargan si falta). Cable conserva el botón Mi tabla / Todo el proyecto. Los botones del Resumen siguen abriendo Avanzada sobre tu tabla.

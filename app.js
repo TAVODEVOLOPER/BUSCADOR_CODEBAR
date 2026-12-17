@@ -476,8 +476,8 @@ async function switchCam() {
 })();
 
 /* ---------- Pestañas ---------- */
-const TAB_MOD = { scan: 'cab', search: 'cab', list: 'cab', routes: 'cab', library: 'cab', almacen: 'cab', cambios: 'cab', stats: 'cab', cbuscar: 'con', clista: 'con', cresumen: 'con', ccambios: 'con', sinforme: 'sis', sresumen: 'sis', sdetalle: 'sis' };
-const MOD_DEFAULT = { cab: 'scan', con: 'cbuscar', sis: 'sresumen' };
+const TAB_MOD = { scan: 'cab', search: 'cab', list: 'cab', routes: 'cab', library: 'cab', almacen: 'cab', cambios: 'cab', stats: 'cab', cbuscar: 'con', clista: 'con', cresumen: 'con', ccambios: 'con', sinforme: 'sis', sresumen: 'sis', sdetalle: 'sis', nxcx: 'con', nxfds: 'mae', nxhvac: 'mae', nxpro: 'mae', nxcarga: 'cab' };
+const MOD_DEFAULT = { cab: 'scan', con: 'nxcx', mae: 'nxfds', sis: 'sresumen' };
 $$('.sgrp').forEach(g => g.addEventListener('toggle', () => { if (g.open) $$('.sgrp').forEach(o => { if (o !== g) o.open = false; }); }));
 function navOpen(v) { $('#app').classList.toggle('nav-open', !!v); $('#btnNav').setAttribute('aria-expanded', !!v); }
 $('#btnNav').addEventListener('click', () => navOpen(!$('#app').classList.contains('nav-open')));
@@ -488,7 +488,7 @@ function setTab(name) {
   if (was && was !== mod && $('#view').classList.contains('open')) closeCable();
   $('#app').dataset.tab = name; $('#app').dataset.mod = mod; LS.set('tab_' + mod, name);
   if (was !== mod) $$('.sgrp[data-mod]').forEach(g => { g.open = g.dataset.mod === mod; });
-  { const lg = $('.sgrp.lib'); if (lg) { if (name === 'library' || name === 'almacen') $$('.sgrp').forEach(g => { g.open = g === lg; }); else if (lg.open) { lg.open = false; const mg = $('.sgrp[data-mod="' + mod + '"]'); if (mg) mg.open = true; } } }
+  { const lg = $('.sgrp.lib'); if (lg) { if (name === 'library' || name === 'almacen' || name === 'nxcarga') $$('.sgrp').forEach(g => { g.open = g === lg; }); else if (lg.open) { lg.open = false; const mg = $('.sgrp[data-mod="' + mod + '"]'); if (mg) mg.open = true; } } }
   { const cur = $('.snav[data-tab="' + name + '"]'); $('#barSec').textContent = cur ? cur.querySelector('span').textContent : ''; }
   navOpen(false);
   $$('.tab,.snav[data-tab]').forEach(x => { const on = x.dataset.tab === name; x.classList.toggle('active', on); x.setAttribute('aria-selected', on); });
@@ -507,6 +507,7 @@ function setTab(name) {
   if (name === 'sinforme' && typeof renderInforme === 'function') { renderInforme(); if (typeof pullInf === 'function') pullInf(true); }
   if (name === 'sresumen' && typeof renderSvResumen === 'function') { renderSvResumen(); if (typeof pullSv === 'function') pullSv(true); }
   if (name === 'sdetalle' && typeof renderSvDetalle === 'function') renderSvDetalle();
+  if (typeof nxOnTab === 'function') nxOnTab(name);
 }
 $$('.tab,.snav[data-tab]').forEach(t => { t.dataset.mod = TAB_MOD[t.dataset.tab]; t.addEventListener('click', () => setTab(t.dataset.tab)); });
 $$('.snav[data-proxy]').forEach(b => b.addEventListener('click', () => navOpen(false)));
@@ -814,7 +815,7 @@ function renderSched() {
     ${IDX.has(norm(tag)) ? '<div class="btn-row"><button class="btn" id="openTbl">Abrir la ficha de la tabla CABLEADO</button></div>' : ''}`;
 }
 function closeCable() {
-  $('#view').classList.remove('open');
+  $('#view').classList.remove('open'); if (typeof nxClose === 'function') nxClose();
   current = -1; curSched = -1; cam.paused = false;
   if (typeof CX !== 'undefined' && CX.sel) { CX.sel = ''; CX.draft = {}; $('#vBody').innerHTML = ''; }
   renderEmpty(); renderSearch(); renderList();
@@ -856,7 +857,7 @@ async function renderCable(animate) {
       <div class="d-status ${statusClass(st)}"><i></i><div><b>${esc(st ? sentence(st) : 'Sin status')}</b>${stDate ? `<small>Desde ${esc(fmtVal(stDate))}</small>` : ''}</div></div>
     </div>
     ${fieldStatusCard(notes, canEd, syncMark)}
-    ${typeof cxHas === 'function' && cxHas(tag) ? '<div class="btn-row"><button class="btn" id="btnToCx">Abrir en Conexionado</button></div>' : ''}
+    ${(window.NX && NX.has(tag)) || (typeof cxHas === 'function' && cxHas(tag)) ? '<div class="btn-row"><button class="btn" id="btnToCx">Abrir en Conexionado</button></div>' : ''}
 
     <label class="opt"><input type="checkbox" id="hideEmpty" ${hideEmpty ? 'checked' : ''}> Ocultar las columnas sin dato</label>
     <div class="kvs">${kv || '<p class="empty">No hay columnas elegidas. Pulsa Columnas para elegirlas.</p>'}</div>
@@ -896,7 +897,7 @@ $('#vBody').addEventListener('click', async e => {
   }
   if (!t || current < 0) return;
   const tag = DATA.rows[current][TAGI];
-  if (t.id === 'btnToCx') { setTab('cbuscar'); openCx(tag); }
+  if (t.id === 'btnToCx') { if (window.NX && NX.has(tag)) { setTab('nxcx'); NX.open(tag); } else { setTab('cbuscar'); openCx(tag); } }
   else if (t.id === 'btnFieldSt') openFieldStatus(tag);
   else if (t.id === 'addPhoto') $('#filePhoto').click();
   else if (t.id === 'addPhotoGal') $('#filePhotoGal').click();
@@ -1359,15 +1360,16 @@ const SYS_TAB = { cab: 'CABLEADO', con: 'CONEXIONADO' };
 const canConex = () => !cloud.on() || LS.get('userConex', false) || LS.get('userAdmin', false) || !LS.get('userCode', '');
 function paintAccess() {
   const ok = canSettings();
-  $$('.sgrp[data-mod]').forEach(g => { const m = g.dataset.mod; g.hidden = m === 'sis' ? !['FDS', 'HVAC', 'PROCESOS', 'VESDA', 'TIERRA'].some(sysOk) : !sysOk(SYS_TAB[m]); });
+  $$('.sgrp[data-mod]').forEach(g => { const m = g.dataset.mod; g.hidden = m === 'sis' || m === 'mae' ? !['FDS', 'HVAC', 'PROCESOS', 'VESDA', 'TIERRA'].some(sysOk) : !sysOk(SYS_TAB[m]); });
   $$('.snav[data-tab="almacen"]').forEach(b => { b.hidden = !sysOk('ALMACEN'); });
   $$('.snav[data-tab="sinforme"]').forEach(b => { b.hidden = !sysOk('INFORME'); });
-  { const cur = $('#app').dataset.mod, hid = g => g && g.hidden; if (cur && hid($('.sgrp[data-mod="' + cur + '"]'))) { const first = ['cab', 'con'].find(m => !hid($('.sgrp[data-mod="' + m + '"]'))); if (first) setTab(MOD_DEFAULT[first]); } }
+  { const cur = $('#app').dataset.mod, hid = g => g && g.hidden; if (cur && hid($('.sgrp[data-mod="' + cur + '"]'))) { const first = ['cab', 'con', 'mae'].find(m => !hid($('.sgrp[data-mod="' + m + '"]'))); if (first) setTab(MOD_DEFAULT[first]); } }
   $$('#btnSettings,.snav[data-proxy="btnSettings"]').forEach(b => { b.hidden = !ok; });
   const n = LS.get('userName', '') || LS.get('userCode', '');
   const who = n ? `<b>${esc(n)}</b><small>${LS.get('userAdmin', false) ? 'Administrador' : LS.get('userNotes', true) !== false ? 'Puede editar' : 'Solo lectura'}</small>` : '<b>Sin identificar</b>';
   $('#umWho').innerHTML = who; $('#sideWho').innerHTML = who;
   $('#btnMenu').classList.toggle('has-user', !!n);
+  if (typeof nxAccess === 'function') nxAccess();
 }
 $('#btnMenu').addEventListener('click', e => {
   e.stopPropagation(); const m = $('#userMenu'); m.hidden = !m.hidden; $('#btnMenu').setAttribute('aria-expanded', !m.hidden);

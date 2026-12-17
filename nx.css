@@ -1,0 +1,118 @@
+/* Cable Scan: Conexionado nuevo, FDS, HVAC, Procesos y Cargar tablas.
+   Usa los colores y tipos de la app. El detalle memorable es el botón flotante: una manga amarilla con su filete verde de tierra. */
+
+/* menú inferior del móvil: cada bloque solo ve sus pestañas */
+#app:not([data-mod="mae"]) .tab[data-mod="mae"]{display:none}
+#app[data-mod="mae"] .tab[data-mod="cab"],#app[data-mod="mae"] .tab[data-mod="con"]{display:none}
+#app[data-mod="cab"] .tab[data-mod="con"],#app[data-mod="mae"] .tab[data-mod="con"]{display:none}
+#app[data-mod="mae"]{--action:#7A5AC8;--action-ink:#fff;--tint:#EEE9F8}
+:root[data-theme="dark"] #app[data-mod="mae"]{--action:#A98BFF;--action-ink:#120A26;--tint:#241B3F}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #app[data-mod="mae"]{--action:#A98BFF;--action-ink:#120A26;--tint:#241B3F}}
+#app[data-mod="mae"] .js-cabonly{display:none}
+.snav[data-mod="mae"].active::before{background:#A98BFF}
+
+/* interruptor Ver / Editar */
+.nx-mode{gap:8px;min-width:78px;border:1.5px solid var(--steel);border-radius:999px;background:var(--raise);color:var(--ink);font-weight:700}
+.nx-mode[data-on="1"]{background:var(--cy);border-color:var(--cy);color:#1B1500}
+.nx-mode[aria-pressed="true"][data-on="0"]{border-style:dashed}
+.nx-mode span{display:inline!important}
+.nx-pend{align-self:center;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--cy);color:#1B1500;white-space:nowrap}
+
+/* lista y filtros */
+#nxCx .field select,.nx-in{min-height:46px;padding:0 12px;border:1.5px solid var(--steel);border-radius:var(--r);background:var(--raise);color:var(--ink);font:inherit;width:100%}
+.nx-in:disabled{background:transparent;border-color:var(--hair);color:var(--ink);opacity:1;-webkit-text-fill-color:var(--ink)}
+textarea.nx-in{padding:10px 12px;min-height:72px;resize:vertical}
+.nx-sel3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nx-sel3 .field{margin-top:10px}
+@media (max-width:759px){.nx-sel3{grid-template-columns:1fr}}
+#nxCx .filters,#nxMae-FDS .filters,#nxMae-HVAC .filters,#nxMae-PROCESOS .filters{margin-top:6px}
+.btn.more{width:100%;margin-top:12px}
+.row.st-na{--st:var(--steel)}
+
+/* master-detalle: lista a la izquierda, tarjeta a la derecha (en el móvil la tarjeta ocupa la pantalla) */
+@media (min-width:760px){
+  .app[data-tab="nxcarga"] .rail{flex:1;width:auto}
+  .app[data-tab="nxcarga"] .panel{max-width:760px}
+  .app[data-tab="nxcarga"] .detail{display:none}
+  .app[data-tab^="nx"]:not([data-tab="nxcarga"]) .rail{width:430px}
+}
+
+/* tarjeta */
+.nx-card{display:block}
+.nx-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.nx-top small{color:var(--muted);font-size:13px;min-width:0;overflow-wrap:anywhere}
+.nx-pct{display:flex;align-items:center;gap:10px}
+.nx-pct b{font-size:22px;font-variant-numeric:tabular-nums}
+.nx-pct b.ok{color:var(--ok)}.nx-pct b.mid{color:var(--warn)}.nx-pct b.bad{color:var(--bad)}
+.nx-pbar{width:96px;height:10px;border-radius:5px;background:var(--hair);overflow:hidden;display:block}
+.nx-pbar i{display:block;height:100%;background:var(--stripe);transition:width .25s}
+.nx-dots{display:inline-flex;gap:4px}
+.nx-dots i{width:11px;height:11px;border-radius:50%;border:2px solid var(--steel)}
+.nx-dots i.on{background:var(--cg);border-color:var(--cg)}
+.nx-ends{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:10px}
+@media (min-width:1280px){.nx-ends{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nx-end{padding:14px 14px 16px;border:1.5px solid var(--steel);border-left-width:6px;border-radius:var(--r);background:var(--raise);min-width:0}
+.nx-end.done{border-color:var(--ok);border-left-color:var(--ok)}
+.nx-end h3{margin:0 0 2px;font-size:15px}
+.nx-mono{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+.nx-kvs{margin:8px 0 4px;border-top:1px solid var(--hair)}
+.nx-kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--hair);font-size:14px}
+.nx-kv dt{color:var(--muted);flex:none}
+.nx-kv dd{margin:0;text-align:right;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.nx-wk{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 4px;color:var(--muted);font-size:13px}
+.nx-wk b{color:var(--ink);font-size:16px}
+.nx-end .btn.big{margin-top:10px}
+.nx-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.nx-nav .btn,.nx-nav>span{flex:1 1 110px}
+.nx-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:420px){.nx-checks{grid-template-columns:1fr}}
+.nx-check{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;border:1.5px solid var(--steel);border-radius:var(--r);background:var(--raise);cursor:pointer;font-weight:700}
+.nx-check input{position:absolute;opacity:0;pointer-events:none}
+.nx-box{width:26px;height:26px;border-radius:6px;border:2px solid var(--steel);display:grid;place-items:center;flex:none;color:transparent}
+.nx-box .ico{width:18px;height:18px}
+.nx-check.on{border-color:var(--cg);background:color-mix(in srgb,var(--cg) 10%,var(--raise))}
+.nx-check.on .nx-box{background:var(--cg);border-color:var(--cg);color:#fff}
+.nx-check input:focus-visible+.nx-box{outline:3px solid var(--action);outline-offset:2px}
+.nx-check input:disabled~span{opacity:.9}
+.nx-load{padding:14px;margin-top:12px;border:1.5px solid var(--steel);border-radius:var(--r);background:var(--raise)}
+.nx-load h3{margin:0}
+.nx-load small{color:var(--muted)}
+.nx-file{cursor:pointer}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* botón flotante: manga amarilla con filete verde */
+.nx-fabwrap{position:fixed;z-index:60;right:calc(16px + env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+@media (min-width:760px){.nx-fabwrap{bottom:calc(24px + env(safe-area-inset-bottom));right:28px}}
+.nx-fab{width:60px;height:60px;border-radius:18px;border:0;background:var(--cy);color:#1B1500;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3),inset 0 -6px 0 var(--cg);padding-bottom:5px;transition:transform .18s}
+.nx-fab svg{width:28px;height:28px;transition:transform .2s}
+.nx-fab[aria-expanded="true"] svg{transform:rotate(45deg)}
+.nx-fab:active{transform:scale(.95)}
+.nx-fab:focus-visible{outline:3px solid var(--action);outline-offset:3px}
+.nx-fab.busy svg{animation:nxspin 1s linear infinite}
+@keyframes nxspin{to{transform:rotate(360deg)}}
+.nx-fabmenu{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:240px;max-width:min(88vw,340px)}
+.nx-fab-it{min-height:48px;padding:0 16px;text-align:left;font:inherit;font-weight:700;background:var(--raise);color:var(--ink);border:1.5px solid var(--ink);border-radius:var(--r);box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer}
+.nx-fab-it:hover,.nx-fab-it:focus-visible{background:var(--tint)}
+@media (prefers-reduced-motion:reduce){.nx-fab,.nx-fab svg,.nx-pbar i{transition:none}.nx-fab.busy svg{animation:none}}
+
+/* ventana de pregunta */
+.nx-dlg{border:0;padding:0;background:transparent;max-width:min(92vw,440px);width:100%;color:var(--ink)}
+.nx-dlg::backdrop{background:rgba(5,15,22,.6)}
+.nx-dlg-box{background:var(--raise);border:1.5px solid var(--ink);border-radius:var(--r);padding:20px}
+.nx-dlg-box h2{margin:0 0 8px;font-size:18px}
+.nx-dlg-box p{color:var(--muted);margin:0 0 12px}
+.nx-opts{display:grid;gap:6px;margin:8px 0 4px;max-height:42vh;overflow:auto}
+.nx-opt{display:flex;gap:10px;align-items:center;min-height:46px;padding:0 12px;border:1.5px solid var(--steel);border-radius:var(--r);cursor:pointer}
+.nx-opt:has(input:checked){border-color:var(--action);background:var(--tint)}
+.nx-dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.d-empty{display:block}
+
+/* legibilidad sobre la imagen de fondo */
+.app[data-tab^="nx"] .rail-scroll{background:color-mix(in srgb,var(--surface) 94%,transparent)}
+.app[data-tab^="nx"] .detail{background:color-mix(in srgb,var(--bg) 92%,transparent)}
+.row.st-na .m .s{color:var(--muted)}
+.nx-card{padding-bottom:96px}
+@media (max-width:519px){.app[data-tab^="nx"] .brand-text .sub{display:none!important}}
+/* el interruptor vive en la cabecera (móvil) o junto al título (escritorio) */
+.nx-mode-title{display:none;min-height:38px;font-size:14px}
+@media (min-width:760px){.nx-mode-title:not([hidden]){display:inline-flex}.bar .nx-mode{display:none}}
