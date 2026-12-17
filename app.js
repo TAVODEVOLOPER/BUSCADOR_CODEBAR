@@ -500,6 +500,7 @@ function setTab(name) {
   if (name === 'cresumen' && typeof renderCxStats === 'function') renderCxStats();
   if (name === 'clista' && typeof cxListPaint === 'function') cxListPaint();
   if (name === 'library' && typeof renderLibrary === 'function') renderLibrary();
+  if (name === 'library' && typeof lbRefresh === 'function' && Date.now() - (LB.last || 0) > 120000) lbRefresh(true);
   if (name === 'almacen' && typeof almOnOpen === 'function') almOnOpen();
   if (name === 'cambios' && typeof renderCambios === 'function') renderCambios();
   if (name === 'search' && typeof pbShow === 'function') pbShow();

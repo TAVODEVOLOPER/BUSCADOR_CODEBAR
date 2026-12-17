@@ -18,6 +18,7 @@ function renderLibrary() {
   root.innerHTML = `
     <div class="lb-tools">
       <input id="lbQ" type="search" placeholder="Buscar por nombre o carpeta" aria-label="Buscar PDF" value="${esc(LB.q)}">
+      <button class="btn" id="lbRef">${LB.busy ? 'Actualizando…' : 'Actualizar'}</button>
       ${adm ? '<button class="btn primary" id="lbUp">Subir PDF</button>' : ''}
     </div>
     <div class="chips" id="lbTipo"><button class="filter ${LB.tipo === '' ? 'on' : ''}" data-t="">Todos</button>${Object.entries(LB_T).map(([k, v]) => `<button class="filter ${LB.tipo === k ? 'on' : ''}" data-t="${k}">${v}</button>`).join('')}</div>
@@ -96,3 +97,13 @@ function lbUpload() {
     }
   };
 }
+
+/* trae al momento los PDF nuevos de Drive: el servidor reindexa y luego se baja la lista */
+async function lbRefresh(silent) {
+  if (!cloud.on() || LB.busy) return;
+  LB.busy = true; LB.last = Date.now(); if ($('#tab-library').classList.contains('active')) renderLibrary();
+  try { await apiPost('v2reindexPdf'); await syncCloud(true); if (!silent) toast('Biblioteca al día'); }
+  catch (e) { if (!silent) toast('No se pudo actualizar: ' + e.message, 4500); }
+  finally { LB.busy = false; if ($('#tab-library').classList.contains('active')) renderLibrary(); }
+}
+document.addEventListener('click', e => { if (e.target.closest('#lbRef')) lbRefresh(false); });

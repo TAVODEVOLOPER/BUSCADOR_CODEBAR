@@ -1,4 +1,6 @@
 ## v1.29.0
+- Biblioteca de PDF: botón Actualizar (trae al momento los PDF nuevos de Drive) y actualización automática al abrirla. El índice del script se renueva cada 5 minutos en vez de cada 30.
+- La limpieza del Sheet también quita ENTRADA_ALM_BW y SALIDA_ALM_BW (el almacén ya no está en la app).
 - Conexionado rehecho: lista de cables tendidos (o una lista de trabajo) con filtros 0 %, 50 % y 100 %; al tocar un cable se abre su tarjeta con las puntas From y To para rellenar marca de campo, fecha, status y observación. El avance sube a 50 % o 100 % según las puntas conectadas.
 - Nuevos sistemas FDS, HVAC y Procesos (tabla maestra) con las 6 etapas de campo, tag de equipo, tag de cable, nº de serie y observaciones.
 - Interruptor Ver / Editar, botón flotante (acciones, buscar, sincronizar) y menú lateral con los sistemas.
