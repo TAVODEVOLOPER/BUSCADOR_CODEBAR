@@ -118,7 +118,8 @@ function pbEquipo(S) {
 const pbCodes = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
 function pbRuta(S) {
   const rc = pbCi(S, 'ROUTE_CODES');
-  if (rc < 0) return '<p class="empty">Esta tabla no tiene la columna ROUTE_CODES.</p>';
+  if (rc < 0) { if (cloud.on() && typeof pullCC === 'function' && !CCD.loading && !PB.rcTried) { PB.rcTried = true; if (CCD.data) CCD.data.hash = ''; pullCC(true); }
+    return '<p class="empty">La tabla del proyecto que tiene la app todavía no trae la columna ROUTE_CODES. Se está descargando de nuevo. Si sigue igual, hay que pegar el script de Google nuevo y publicar una versión nueva.</p>'; }
   const q = norm(PB.q), cand = new Map();
   S.rows.forEach(r => pbCodes(r[rc]).forEach(c => { if (!q || norm(c).includes(q)) cand.set(c, (cand.get(c) || 0) + 1); }));
   if (!q && !PB.pick) {

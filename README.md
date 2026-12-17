@@ -1,3 +1,6 @@
+## v1.29.1
+- Buscar por Ruta: el script de Google no enviaba la columna ROUTE_CODES a la app; ahora sí (CC_COLUMNAS). Hay que pegar el apps-script.gs nuevo y publicar una versión nueva.
+
 ## v1.29.0
 - Biblioteca de PDF: botón Actualizar (trae al momento los PDF nuevos de Drive) y actualización automática al abrirla. El índice del script se renueva cada 5 minutos en vez de cada 30.
 - La limpieza del Sheet también quita ENTRADA_ALM_BW y SALIDA_ALM_BW (el almacén ya no está en la app).
